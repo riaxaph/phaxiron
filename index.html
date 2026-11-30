@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phaxiron Editor — Online Studio</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    :root {
+      --bg-base: #060608;
+      --bg-panel: rgba(15, 15, 20, 0.90);
+      --bg-input: #0b0b0f;
+      --border-subtle: rgba(245, 234, 220, 0.12);
+      --accent-orange: #ff6b1a;
+      --accent-beige: #f5eadc;
+      --accent-muted-beige: #b8ab9a;
+      --accent-babyblue: #7dd3fc;
+    }
+    * { box-sizing: border-box; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #07070a; }
+    ::-webkit-scrollbar-thumb { background: #2a2624; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #ff6b1a; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background:
+        radial-gradient(900px 420px at 8% -5%, rgba(255, 107, 26, 0.13), transparent 60%),
+        radial-gradient(820px 420px at 92% 0%, rgba(125, 211, 252, 0.10), transparent 60%),
+        var(--bg-base);
+      color: var(--accent-beige);
+      min-height: 100vh;
+    }
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      height: 64px;
+      background: rgba(10, 10, 14, 0.88);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(245, 234, 220, 0.10);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.14fr 1fr;
+      gap: 18px;
+      padding: 20px 24px 36px;
+      max-width: 1560px;
+      margin: 0 auto;
+    }
+    @media (max-width: 1050px) {
+      .grid { grid-template-columns: 1fr; padding: 14px; }
+    }
+    .card {
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(245, 234, 220, 0.05);
+    }
+    .card:hover { border-color: rgba(255, 107, 26, 0.30); }
+    h2 { margin: 0; font-size: 15px; font-weight: 700; color: var(--accent-beige); display: flex; align-items: center; gap: 8px; }
+    label { font-size: 11.5px; font-weight: 500; color: var(--accent-muted-beige); display: flex; flex-direction: column; gap: 5px; }
+    input, select {
+      background: var(--bg-input);
+      border: 1px solid rgba(245, 234, 220, 0.16);
+      border-radius: 9px;
+      padding: 8px 11px;
+      color: var(--accent-beige);
+      font-size: 12.5px;
+      font-family: inherit;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent-orange); box-shadow: 0 0 0 3px rgba(255, 107, 26, 0.16); }
+    input[type="range"] { padding: 0; accent-color: #ff6b1a; cursor: pointer; }
+    input[type="checkbox"] { accent-color: #7dd3fc; width: 14px; height: 14px; cursor: pointer; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+    .btn-green { background: linear-gradient(135deg, #ff7a1a, #ea580c); color: #090706; box-shadow: 0 4px 14px rgba(255, 107, 26, 0.28); }
+    .btn-green:hover:not(:disabled) { background: linear-gradient(135deg, #ff9248, #f97316); transform: translateY(-1px); }
+    .btn-purple { background: linear-gradient(135deg, #7dd3fc, #38bdf8); color: #06131f; box-shadow: 0 4px 14px rgba(125, 211, 252, 0.25); }
+    .btn-purple:hover:not(:disabled) { background: linear-gradient(135deg, #bae6fd, #7dd3fc); transform: translateY(-1px); }
+    .btn-dark { background: rgba(24, 24, 30, 0.92); color: var(--accent-beige); border: 1px solid rgba(245, 234, 220, 0.16); }
+    .btn-dark:hover:not(:disabled) { background: rgba(38, 36, 44, 0.95); border-color: rgba(125, 211, 252, 0.45); }
+    .btn-red { background: rgba(255, 107, 26, 0.12); color: #fdba74; border: 1px solid rgba(255, 107, 26, 0.35); }
+    .btn-red:hover:not(:disabled) { background: rgba(255, 107, 26, 0.25); color: var(--accent-beige); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .dropzone {
+      border: 1.5px dashed rgba(255, 107, 26, 0.45);
+      background: rgba(255, 107, 26, 0.05);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .dropzone:hover { border-color: #7dd3fc; background: rgba(125, 211, 252, 0.06); }
+
+    .preview-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16/9;
+      background: #040406;
+      border: 1px solid rgba(245, 234, 220, 0.16);
+      border-radius: 12px;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+    .preview-stage video { width: 100%; height: 100%; object-fit: fill; display: block; }
+    .crop-box { position: absolute; border-radius: 6px; font-size: 11px; font-weight: 700; padding: 4px 8px; cursor: move; user-select: none; }
+    .cam-box { border: 2px solid #ff6b1a; background: rgba(255, 107, 26, 0.16); color: #f5eadc; z-index: 3; }
+    .game-box { border: 2px dashed #7dd3fc; background: rgba(125, 211, 252, 0.10); color: #e0f2fe; z-index: 2; }
+    .resize-handle { position: absolute; right: -2px; bottom: -2px; width: 16px; height: 16px; background: #f5eadc; border: 2px solid #060608; border-radius: 4px; cursor: nwse-resize; }
+
+    .nle-transport {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: #0a0a0e;
+      border: 1px solid rgba(245, 234, 220, 0.12);
+      border-radius: 10px;
+      padding: 7px 10px;
+    }
+    .play-circle {
+      width: 36px; height: 36px; border-radius: 50%; border: none;
+      background: linear-gradient(135deg, #ff7a1a, #ea580c); color: #090706;
+      font-size: 14px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .timeline-scroll { overflow-x: auto; overflow-y: hidden; background: #050507; border: 1px solid rgba(245, 234, 220, 0.16); border-radius: 10px; padding: 6px 8px; }
+    .hype-item {
+      background: rgba(12, 12, 16, 0.94); border: 1px solid rgba(245, 234, 220, 0.12); border-radius: 11px;
+      padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;
+    }
+    .hype-item:hover { border-color: rgba(125, 211, 252, 0.55); }
+    .hype-item.active { border-color: #ff6b1a; background: linear-gradient(90deg, rgba(255, 107, 26, 0.14), rgba(15, 15, 20, 0.96)); }
+    .progress-bar { width: 100%; height: 10px; background: #07070a; border-radius: 99px; overflow: hidden; border: 1px solid rgba(245, 234, 220, 0.15); }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #ff6b1a, #f5eadc, #7dd3fc); transition: width 0.2s ease; }
+    .video-out { width: 100%; max-height: 420px; border-radius: 12px; background: #000; border: 1px solid rgba(245, 234, 220, 0.16); }
+    .ai-log { max-height: 140px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+    .ai-msg { padding: 8px 11px; border-radius: 9px; background: #0b0b10; border: 1px solid rgba(245, 234, 220, 0.12); line-height: 1.45; }
+    .preset-chip {
+      display: inline-flex; align-items: center; gap: 6px; background: rgba(22, 22, 28, 0.92);
+      border: 1px solid rgba(245, 234, 220, 0.16); padding: 5px 10px; border-radius: 8px; font-size: 12px; cursor: pointer;
+    }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 600;
+      color: var(--accent-beige); background: rgba(255, 107, 26, 0.12); border: 1px solid rgba(255, 107, 26, 0.38);
+      padding: 6px 12px; border-radius: 99px;
+    }
+    .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #7dd3fc; box-shadow: 0 0 8px #7dd3fc; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <img src="./assets/phaxiron_logo.jpg" alt="Phaxiron Editor" style="width:42px;height:42px;border-radius:11px;object-fit:cover;border:1.5px solid #ff6b1a;box-shadow:0 0 16px rgba(255,107,26,0.35);" />
+      <div style="font-weight:800;font-size:19px;letter-spacing:-0.02em;background:linear-gradient(90deg,#f5eadc,#ff6b1a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Phaxiron Editor</div>
+    </div>
+    <div class="status-pill">
+      <span class="status-dot"></span>
+      ONLINE STUDIO • ZERO INSTALL
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- Left Column -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <section class="card">
+        <h2>1. 📥 Add Your VOD</h2>
+        <div class="dropzone" onclick="document.getElementById('localVideoInput').click()" ondragover="event.preventDefault()" ondrop="handleVideoDrop(event)">
+          <div style="font-weight:700;font-size:13px;color:#f5eadc;">🎬 Yayın Kaydını Buraya Bırak veya Seç</div>
+          <div style="font-size:11px;color:#b8ab9a;margin-top:3px;" id="selectedFileName">MP4, WebM, MOV — Tamamen tarayıcında işlenir</div>
+          <input id="localVideoInput" type="file" accept="video/*" style="display:none;" onchange="handleVideoSelect(this.files[0])" />
+        </div>
+        <div class="row">
+          <button class="btn btn-purple" style="flex:1;" id="analyzeBtn" onclick="analyzeHypeBrowser()">🔥 Hype Anlarını Bul (Web Audio)</button>
+        </div>
+        <div id="hypeList" style="display:flex;flex-direction:column;gap:7px;"></div>
+      </section>
+
+      <section class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>2. Edit &amp; Fix Your Clip</h2>
+          <div class="row">
+            <button class="btn btn-green" id="modeSplitBtn" style="padding:4px 9px;font-size:11px;" onclick="setLayoutMode('split')">📱 2 Bölümlü</button>
+            <button class="btn btn-dark" id="modeFullBtn" style="padding:4px 9px;font-size:11px;" onclick="setLayoutMode('fullscreen')">🖥️ Tam Ekran</button>
+          </div>
+        </div>
+        <div class="row" style="justify-content:space-between;">
+          <label style="flex-direction:row;align-items:center;gap:5px;cursor:pointer;color:#f5eadc;">
+            <input id="lockAspect" type="checkbox" checked /> Oranı Kilitle
+          </label>
+          <div class="row" id="camPresetsRow">
+            <button class="btn btn-dark" style="padding:4px 8px;font-size:11px;" onclick="setCamPreset('tl')">Sol Üst</button>
+            <button class="btn btn-dark" style="padding:4px 8px;font-size:11px;" onclick="setCamPreset('tr')">Sağ Üst</button>
+            <button class="btn btn-dark" style="padding:4px 8px;font-size:11px;" onclick="setCamPreset('bl')">Sol Alt</button>
+            <button class="btn btn-dark" style="padding:4px 8px;font-size:11px;" onclick="setCamPreset('br')">Sağ Alt</button>
+          </div>
+          <div class="row" id="fullPresetsRow" style="display:none;">
+            <button class="btn btn-dark" style="padding:4px 8px;font-size:11px;" onclick="setFullPreset('all')">🖥️ Tüm Ekran (%100)</button>
+            <button class="btn btn-dark" style="padding:4px 8px;font-size:11px;" onclick="setFullPreset('center916')">📱 9:16 Orta</button>
+          </div>
+        </div>
+
+        <div class="preview-stage" id="stage">
+          <video id="previewVideo" controls playsinline preload="metadata"></video>
+          <div class="crop-box cam-box" id="camBox" data-box="cam">
+            📷 ÜST: Kamera
+            <div class="resize-handle" data-resize="cam"></div>
+          </div>
+          <div class="crop-box game-box" id="gameBox" data-box="game">
+            <span id="gameBoxLabel">🎮 ALT: Oyun / İçerik</span>
+            <div class="resize-handle" data-resize="game"></div>
+          </div>
+        </div>
+
+        <div class="nle-transport">
+          <div class="row" style="gap:5px;">
+            <button class="btn btn-dark" style="padding:5px 8px;font-size:11px;" onclick="splitAtPlayhead()" title="S">✂️ Böl <kbd style="background:#1c1917;padding:1px 4px;border-radius:4px;color:#7dd3fc;">S</kbd></button>
+            <button class="btn btn-purple" style="padding:5px 8px;font-size:11px;" onclick="cutSelectedTrack()" title="X">🔪 Kes <kbd style="background:#0c4a6e;padding:1px 4px;border-radius:4px;color:#fff;">X</kbd></button>
+            <button class="btn btn-red" style="padding:5px 8px;font-size:11px;" onclick="deleteOrRestoreSelected()" title="Del">🗑️ <kbd style="background:#451a03;padding:1px 4px;border-radius:4px;color:#fdba74;">Del</kbd></button>
+            <button class="btn btn-dark" style="padding:5px 8px;font-size:11px;" onclick="undoTimeline()" title="Ctrl+Z">↩️</button>
+            <button class="btn btn-dark" id="detectSilenceBtn" style="padding:5px 8px;font-size:11px;" onclick="detectSilencesBrowser()">🌬️ Nefesler</button>
+            <button class="btn btn-dark" style="padding:5px 8px;font-size:11px;" onclick="clearJumpcuts()">🧹</button>
+          </div>
+          <div class="row" style="gap:8px;">
+            <button class="play-circle" onclick="togglePreviewPlay()" title="Space">▶</button>
+            <span id="nleClock" style="font-size:11.5px;font-weight:700;color:#f5eadc;font-variant-numeric:tabular-nums;">00:00 / 00:58</span>
+          </div>
+          <div class="row" style="gap:6px;">
+            <label style="flex-direction:row;align-items:center;gap:4px;cursor:pointer;color:#f5eadc;font-size:11px;"><input id="loopHype" type="checkbox" checked /> 🔁</label>
+            <label style="flex-direction:row;align-items:center;gap:4px;cursor:pointer;color:#f5eadc;font-size:11px;"><input id="previewJumpcuts" type="checkbox" checked /> Atla</label>
+            <button class="btn btn-dark" style="padding:4px 7px;font-size:11px;" onclick="setTimelineZoom(timelineZoom - 0.5)">🔍-</button>
+            <input id="zoomSlider" type="range" min="1" max="8" step="0.5" value="1" style="width:68px;" oninput="setTimelineZoom(this.value)" />
+            <button class="btn btn-dark" style="padding:4px 7px;font-size:11px;" onclick="setTimelineZoom(timelineZoom + 0.5)">🔍+</button>
+            <span id="zoomLbl" style="font-size:11px;color:#7dd3fc;font-weight:700;min-width:26px;">1x</span>
+          </div>
+        </div>
+
+        <div class="row" style="justify-content:space-between;background:#09090d;border:1px solid rgba(245,234,220,0.09);border-radius:9px;padding:6px 10px;">
+          <div class="row" style="gap:8px;">
+            <label style="flex-direction:row;align-items:center;gap:5px;">Başlangıç (sn):
+              <input id="trimStartInput" type="number" value="0" min="0" step="0.5" style="width:66px;padding:4px 6px;" oninput="selectedHypeStart = Number(this.value); refreshTimelineData();" />
+            </label>
+            <label style="flex-direction:row;align-items:center;gap:5px;">Süre (sn):
+              <input id="durInput" type="number" value="58" min="5" max="120" style="width:62px;padding:4px 6px;" oninput="refreshTimelineData();" />
+            </label>
+          </div>
+          <div class="row" style="gap:6px;">
+            <button class="btn btn-dark" style="padding:4px 8px;font-size:11px;" onclick="markStartNow()">📍 Şu An Başlat</button>
+            <button class="btn btn-dark" style="padding:4px 8px;font-size:11px;" onclick="markEndNow()">🏁 Şu An Bitir</button>
+          </div>
+        </div>
+
+        <div class="timeline-scroll" id="timelineScroll">
+          <div id="timelineInner" style="width:100%;min-width:100%;position:relative;">
+            <canvas id="waveformCanvas" style="width:100%;height:132px;display:block;cursor:crosshair;touch-action:none;border-radius:6px;"></canvas>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:#b8ab9a;margin-top:-6px;">
+          <span id="wfStartLbl">00:00</span>
+          <span id="wfHoverLbl" style="color:#7dd3fc;"></span>
+          <span id="wfEndLbl">00:58</span>
+        </div>
+        <div id="jumpcutsList" class="row" style="gap:6px;"></div>
+
+        <input type="hidden" id="cx" value="0" /><input type="hidden" id="cy" value="0" /><input type="hidden" id="cw" value="26" /><input type="hidden" id="ch" value="30" />
+        <input type="hidden" id="gx" value="15" /><input type="hidden" id="gy" value="0" /><input type="hidden" id="gw" value="70" /><input type="hidden" id="gh" value="100" />
+      </section>
+    </div>
+
+    <!-- Right Column -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <section class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>3. 🎨 Brandmark</h2>
+          <div class="row">
+            <button class="btn btn-dark" style="padding:4px 8px;font-size:11px;" onclick="applyBrandPreset('kick')">🟢 Kick</button>
+            <button class="btn btn-dark" style="padding:4px 8px;font-size:11px;" onclick="applyBrandPreset('clean')">⚪ Çerçevesiz</button>
+            <button class="btn btn-dark" style="padding:4px 8px;font-size:11px;" onclick="applyBrandPreset('gold')">🟡 Altın</button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 145px;gap:12px;align-items:start;">
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="row">
+              <label style="flex:1;">Brand İkonu
+                <select id="logoSelect" onchange="syncBrandPreview()">
+                  <option value="">Logo Yok</option>
+                  <option value="./assets/kick_k_logo.png" selected>Kick K Logosu</option>
+                  <option value="./assets/phaxiron_logo.jpg">Phaxiron Logo</option>
+                </select>
+              </label>
+              <label style="flex:1;">Brand Yazısı
+                <input id="brandInput" type="text" value="/Riaxaph" oninput="syncBrandPreview()" />
+              </label>
+              <label style="width:68px;">Boyut
+                <input id="brandSize" type="number" value="44" min="24" max="76" oninput="syncBrandPreview()" />
+              </label>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+              <label>Yazı <input id="brandColor" type="color" value="#ffffff" style="height:30px;padding:2px;" oninput="syncBrandPreview()" /></label>
+              <label>Çerçeve <input id="borderColor" type="color" value="#53fc18" style="height:30px;padding:2px;" oninput="syncBrandPreview()" /></label>
+              <label>Kutu İçi <input id="brandBgColor" type="color" value="#090d16" style="height:30px;padding:2px;" oninput="syncBrandPreview()" /></label>
+              <label>Çizgi <input id="dividerColor" type="color" value="#53fc18" style="height:30px;padding:2px;" oninput="syncBrandPreview()" /></label>
+            </div>
+
+            <div class="row" style="gap:12px;">
+              <label style="flex-direction:row;align-items:center;gap:5px;cursor:pointer;"><input id="brandShowBorder" type="checkbox" checked onchange="syncBrandPreview()" /> Çerçeve</label>
+              <label style="flex-direction:row;align-items:center;gap:5px;cursor:pointer;"><input id="brandShowBox" type="checkbox" checked onchange="syncBrandPreview()" /> Arka Plan</label>
+              <label style="flex-direction:row;align-items:center;gap:5px;cursor:pointer;"><input id="showDivider" type="checkbox" onchange="syncBrandPreview()" /> Orta Çizgi</label>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+              <label>Brand X: <span id="pxLbl">50%</span><input id="brandPosX" type="range" min="0" max="100" value="50" oninput="syncBrandPreview()" /></label>
+              <label>Brand Y: <span id="pyLbl">36%</span><input id="brandPosY" type="range" min="0" max="100" value="36" oninput="syncBrandPreview()" /></label>
+              <label>Opaklık: <span id="opLbl">82%</span><input id="brandBgOpacity" type="range" min="0" max="100" value="82" oninput="syncBrandPreview()" /></label>
+            </div>
+
+            <div style="border-top:1px solid rgba(245,234,220,0.12);padding-top:8px;display:flex;flex-direction:column;gap:6px;">
+              <div class="row">
+                <label style="flex:1;">👑 Kendi Logon (Bağımsız)
+                  <select id="customLogoSelect" onchange="syncBrandPreview()">
+                    <option value="">Kendi Logon Yok</option>
+                    <option value="./assets/phaxiron_logo.jpg">Phaxiron Logo</option>
+                  </select>
+                </label>
+                <label style="flex:1;">Bilgisayardan Yükle (PNG/JPG)
+                  <input id="logoFileInput" type="file" accept="image/png,image/jpeg,image/webp" onchange="uploadLogoBrowser(this)" style="padding:4px;" />
+                </label>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;">
+                <label>Boyut (px) <input id="clSize" type="number" value="110" min="30" max="350" oninput="syncBrandPreview()" /></label>
+                <label>Logo X: <span id="clxLbl">90%</span><input id="clPosX" type="range" min="0" max="100" value="90" oninput="syncBrandPreview()" /></label>
+                <label>Logo Y: <span id="clyLbl">6%</span><input id="clPosY" type="range" min="0" max="100" value="6" oninput="syncBrandPreview()" /></label>
+                <label>Opaklık: <span id="cloLbl">100%</span><input id="clOpacity" type="range" min="10" max="100" value="100" oninput="syncBrandPreview()" /></label>
+              </div>
+            </div>
+          </div>
+
+          <div style="width:145px;height:258px;border-radius:10px;border:2px solid #334155;background:#05080f;position:relative;overflow:hidden;display:flex;flex-direction:column;">
+            <div id="miniCamArea" style="height:37.5%;background:#1e293b;display:flex;align-items:center;justify-content:center;font-size:10px;color:#94a3b8;">📷 Kamera</div>
+            <div id="miniDivider" style="height:3px;background:#53fc18;width:100%;display:none;"></div>
+            <div id="miniGameArea" style="flex:1;background:#0b101b;display:flex;align-items:center;justify-content:center;font-size:10px;color:#64748b;position:relative;">
+              <span id="miniGameText">🎮 Oyun / İçerik</span>
+            </div>
+            <div id="miniBrandBadge" style="position:absolute;display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:6px;font-size:10px;font-weight:800;white-space:nowrap;">
+              <img id="miniLogoImg" style="width:13px;height:13px;object-fit:contain;display:none;" />
+              <span id="miniBrandText">/Riaxaph</span>
+            </div>
+            <img id="miniCustomLogo" style="position:absolute;object-fit:contain;display:none;pointer-events:none;" />
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>4. 💾 Preset</h2>
+        <div class="row">
+          <input id="presetNameInput" type="text" style="flex:1;" placeholder="Ön kayıt adı..." />
+          <button class="btn btn-dark" onclick="saveCurrentPreset()">💾 Kaydet</button>
+        </div>
+        <div id="presetsList" class="row"></div>
+      </section>
+
+      <section class="card">
+        <h2>5. 🎬 Auto Clips</h2>
+        <div class="row">
+          <button class="btn btn-green" style="flex:1;" id="autoClipBtn" onclick="exportClipBrowser()">⚡ 9:16 Klibi Tarayıcıda Üret &amp; İndir</button>
+        </div>
+        <div id="progressWrap" style="display:none;flex-direction:column;gap:6px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;">
+            <span id="progressText" style="color:#7dd3fc;font-weight:600;">Hazırlanıyor...</span>
+            <span id="progressPct">0%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+        </div>
+        <video id="outputPlayer" class="video-out" controls playsinline style="display:none;"></video>
+        <div id="outputsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </section>
+
+      <section class="card">
+        <div class="row" style="justify-content:space-between;">
+          <h2>🤖 AI Editor Assistant</h2>
+          <input id="geminiKeyInput" type="password" placeholder="Opsiyonel Gemini API Key" style="width:180px;padding:4px 8px;font-size:11px;" onchange="localStorage.setItem('phaxiron_gemini_key', this.value.trim())" />
+        </div>
+        <div class="ai-log" id="aiLog">
+          <div class="ai-msg" style="color:#b8ab9a;">
+            Örnek: <i>"Kick logosunu koy, yanına /Riaxaph yaz, orta çizgiyi kaldır"</i>
+          </div>
+        </div>
+        <form class="row" onsubmit="sendAiPrompt(event)">
+          <input id="aiInput" type="text" style="flex:1;" placeholder="Asistana ne istediğini yaz..." />
+          <button type="submit" class="btn btn-purple" id="aiSendBtn">✨ Uygula</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    let currentVideoFile = null;
+    let currentVideoUrl = '';
+    let decodedAudioBuffer = null;
+    let selectedHypeStart = 0;
+    let layoutMode = 'split';
+    let timelineZoom = 1;
+    let jumpcuts = [];
+    let tracks = [];
+    let trackSeq = 1;
+    let selectedTrackId = null;
+    let undoStack = [];
+    let wfData = { start: 0, duration: 58, peaks: [], frames: [] };
+    let wfDrag = null;
+
+    document.getElementById('geminiKeyInput').value = localStorage.getItem('phaxiron_gemini_key') || '';
+
+    function fmtTime(s) {
+      const m = Math.floor(s / 60);
+      const sec = Math.floor(s % 60);
+      return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+    }
+
+    function handleVideoDrop(e) {
+      e.preventDefault();
+      const f = e.dataTransfer?.files?.[0];
+      if (f) handleVideoSelect(f);
+    }
+
+    async function handleVideoSelect(file) {
+      if (!file) return;
+      currentVideoFile = file;
+      if (currentVideoUrl) URL.revokeObjectURL(currentVideoUrl);
+      currentVideoUrl = URL.createObjectURL(file);
+      decodedAudioBuffer = null;
+      document.getElementById('selectedFileName').textContent = `✅ ${file.name} (${(file.size / 1048576).toFixed(1)} MB)`;
+
+      const vidEl = document.getElementById('previewVideo');
+      vidEl.src = currentVideoUrl;
+      vidEl.onloadedmetadata = () => {
+        selectedHypeStart = 0;
+        document.getElementById('trimStartInput').value = 0;
+        if (vidEl.duration && vidEl.duration < 58) {
+          durInput.value = Math.max(5, Math.floor(vidEl.duration));
+        }
+        refreshTimelineData();
+      };
+    }
+
+    async function ensureDecodedAudio() {
+      if (decodedAudioBuffer) return decodedAudioBuffer;
+      if (!currentVideoFile) return null;
+      const buf = await currentVideoFile.arrayBuffer();
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      decodedAudioBuffer = await ctx.decodeAudioData(buf);
+      ctx.close().catch(() => {});
+      return decodedAudioBuffer;
+    }
+
+    async function analyzeHypeBrowser() {
+      if (!currentVideoFile) return alert('Lütfen önce bir video seçin!');
+      const btn = document.getElementById('analyzeBtn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Ses Taranıyor...';
+      try {
+        const ab = await ensureDecodedAudio();
+        const sr = ab.sampleRate;
+        const ch = ab.getChannelData(0);
+        const totalSec = ab.duration;
+        const bins = Math.max(1, Math.floor(totalSec));
+        const rms = new Float32Array(bins);
+        for (let i = 0; i < bins; i++) {
+          let sum = 0;
+          const s0 = i * sr;
+          const step = Math.max(1, Math.floor(sr / 100));
+          let cnt = 0;
+          for (let j = 0; j < sr && s0 + j < ch.length; j += step) {
+            const v = ch[s0 + j];
+            sum += v * v;
+            cnt++;
+          }
+          rms[i] = cnt ? Math.sqrt(sum / cnt) : 0;
+        }
+        const dur = Math.min(Number(durInput.value || 58), Math.max(10, totalSec));
+        const idxs = Array.from({ length: bins }, (_, i) => i).sort((a, b) => rms[b] - rms[a]);
+        const segs = [];
+        for (const pk of idxs) {
+          let st = Math.max(0, pk - dur * 0.35);
+          if (st + dur > totalSec) st = Math.max(0, totalSec - dur);
+          const en = Math.min(totalSec, st + dur);
+          if (!segs.some((x) => !(en <= x.start + 5 || st >= x.end - 5))) {
+            segs.push({ start: Number(st.toFixed(1)), end: Number(en.toFixed(1)), peakSec: pk, score: Math.round(rms[pk] * 1000) });
+            if (segs.length >= 5) break;
+          }
+        }
+        const list = document.getElementById('hypeList');
+        list.innerHTML = '';
+        segs.forEach((seg, idx) => {
+          const div = document.createElement('div');
+          div.className = 'hype-item' + (idx === 0 ? ' active' : '');
+          div.onclick = () => {
+            document.querySelectorAll('#hypeList .hype-item').forEach((x) => x.classList.remove('active'));
+            div.classList.add('active');
+            selectedHypeStart = seg.start;
+            document.getElementById('trimStartInput').value = seg.start;
+            document.getElementById('previewVideo').currentTime = seg.start;
+            refreshTimelineData();
+          };
+          div.innerHTML = `<div><div style="font-weight:700;font-size:12.5px;">🔥 #${idx + 1} Hype • ${fmtTime(seg.start)} - ${fmtTime(seg.end)}</div><div style="font-size:11px;color:#b8ab9a;">Pik: ${fmtTime(seg.peakSec)} • Enerji: ${seg.score}</div></div>`;
+          list.appendChild(div);
+        });
+        if (segs[0]) {
+          selectedHypeStart = segs[0].start;
+          document.getElementById('trimStartInput').value = segs[0].start;
+          document.getElementById('previewVideo').currentTime = segs[0].start;
+          refreshTimelineData();
+        }
+      } catch (e) {
+        alert('Ses analizi hatası: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔥 Hype Anlarını Bul (Web Audio)';
+      }
+    }
+
+    function setLayoutMode(mode) {
+      layoutMode = mode === 'fullscreen' ? 'fullscreen' : 'split';
+      const isFull = layoutMode === 'fullscreen';
+      document.getElementById('modeSplitBtn').className = isFull ? 'btn btn-dark' : 'btn btn-green';
+      document.getElementById('modeFullBtn').className = isFull ? 'btn btn-green' : 'btn btn-dark';
+      document.getElementById('camBox').style.display = isFull ? 'none' : 'flex';
+      document.getElementById('camPresetsRow').style.display = isFull ? 'none' : 'flex';
+      document.getElementById('fullPresetsRow').style.display = isFull ? 'flex' : 'none';
+      document.getElementById('gameBoxLabel').textContent = isFull ? '🖥️ TAM EKRAN: Seçili Alan' : '🎮 ALT: Oyun / İçerik';
+      document.getElementById('miniCamArea').style.display = isFull ? 'none' : 'flex';
+      document.getElementById('miniGameText').textContent = isFull ? '🖥️ Tam Ekran (9:16)' : '🎮 Oyun / İçerik';
+      if (isFull && Number(gx.value) === 15 && Number(gw.value) === 70) setFullPreset('center916');
+      syncBrandPreview();
+    }
+
+    function setCamPreset(pos) {
+      if (pos === 'tl') { cx.value = 0; cy.value = 0; cw.value = 26; ch.value = 30; }
+      if (pos === 'tr') { cx.value = 74; cy.value = 0; cw.value = 26; ch.value = 30; }
+      if (pos === 'bl') { cx.value = 0; cy.value = 70; cw.value = 26; ch.value = 30; }
+      if (pos === 'br') { cx.value = 74; cy.value = 70; cw.value = 26; ch.value = 30; }
+      syncBoxes();
+    }
+
+    function setFullPreset(p) {
+      if (p === 'all') { gx.value = 0; gy.value = 0; gw.value = 100; gh.value = 100; }
+      if (p === 'center916') { gx.value = 34; gy.value = 0; gw.value = 32; gh.value = 100; }
+      syncBoxes();
+    }
+
+    function syncBoxes() {
+      camBox.style.left = cx.value + '%'; camBox.style.top = cy.value + '%'; camBox.style.width = cw.value + '%'; camBox.style.height = ch.value + '%';
+      gameBox.style.left = gx.value + '%'; gameBox.style.top = gy.value + '%'; gameBox.style.width = gw.value + '%'; gameBox.style.height = gh.value + '%';
+    }
+
+    (function initDragAndResize() {
+      const stage = document.getElementById('stage');
+      let active = null;
+      stage.addEventListener('pointerdown', (e) => {
+        const r = e.target.getAttribute('data-resize');
+        const b = e.target.closest('.crop-box')?.getAttribute('data-box');
+        const kind = r || b;
+        if (!kind) return;
+        const rect = stage.getBoundingClientRect();
+        const isCam = kind === 'cam';
+        const xEl = isCam ? cx : gx, yEl = isCam ? cy : gy, wEl = isCam ? cw : gw, hEl = isCam ? ch : gh;
+        active = { mode: r ? 'resize' : 'move', xEl, yEl, wEl, hEl, sx: e.clientX, sy: e.clientY, sw: rect.width, sh: rect.height, ox: +xEl.value, oy: +yEl.value, ow: +wEl.value, oh: +hEl.value };
+        stage.setPointerCapture(e.pointerId);
+      });
+      stage.addEventListener('pointermove', (e) => {
+        if (!active) return;
+        const dx = ((e.clientX - active.sx) / active.sw) * 100;
+        const dy = ((e.clientY - active.sy) / active.sh) * 100;
+        if (active.mode === 'move') {
+          active.xEl.value = Math.round(Math.max(0, Math.min(100 - active.ow, active.ox + dx)));
+          active.yEl.value = Math.round(Math.max(0, Math.min(100 - active.oh, active.oy + dy)));
+        } else {
+          let nw = Math.max(8, Math.min(100 - active.ox, active.ow + dx));
+          let nh = document.getElementById('lockAspect').checked ? nw * (active.oh / Math.max(1, active.ow)) : Math.max(8, Math.min(100 - active.oy, active.oh + dy));
+          if (active.oy + nh > 100) nh = 100 - active.oy;
+          active.wEl.value = Math.round(nw); active.hEl.value = Math.round(nh);
+        }
+        syncBoxes();
+      });
+      window.addEventListener('pointerup', () => { active = null; });
+    })();
+
+    function setTimelineZoom(z) {
+      timelineZoom = Math.max(1, Math.min(8, Number(z) || 1));
+      document.getElementById('zoomSlider').value = timelineZoom;
+      document.getElementById('zoomLbl').textContent = timelineZoom + 'x';
+      document.getElementById('timelineInner').style.width = (timelineZoom * 100) + '%';
+      drawWaveform();
+    }
+
+    function resetTracks(start, dur) {
+      trackSeq = 1;
+      tracks = [{ id: trackSeq++, start: +start.toFixed(2), end: +(start + dur).toFixed(2), deleted: false }];
+      selectedTrackId = tracks[0].id;
+      undoStack = [];
+      syncJumpcutsFromTracks();
+    }
+    function pushUndo() { undoStack.push(JSON.stringify({ tracks, selectedTrackId })); if (undoStack.length > 30) undoStack.shift(); }
+    function undoTimeline() { if (!undoStack.length) return; const p = JSON.parse(undoStack.pop()); tracks = p.tracks; selectedTrackId = p.selectedTrackId; syncJumpcutsFromTracks(); }
+    function syncJumpcutsFromTracks() {
+      jumpcuts = tracks.filter((t) => t.deleted).map((t) => ({ start: t.start, end: t.end, id: t.id }));
+      const list = document.getElementById('jumpcutsList');
+      list.innerHTML = '';
+      jumpcuts.forEach((jc) => {
+        const chip = document.createElement('div');
+        chip.className = 'preset-chip';
+        chip.innerHTML = `<span onclick="selectedTrackId=${jc.id};document.getElementById('previewVideo').currentTime=${jc.start};drawWaveform();">✂️ ${fmtTime(jc.start)} - ${fmtTime(jc.end)}</span> <span style="color:#7dd3fc;font-weight:700;" onclick="restoreTrack(${jc.id})">↩</span>`;
+        list.appendChild(chip);
+      });
+      drawWaveform();
+    }
+    function restoreTrack(id) { pushUndo(); const t = tracks.find((x) => x.id === id); if (t) t.deleted = false; syncJumpcutsFromTracks(); }
+    function applyCutRange(s0, s1) {
+      if (s1 - s0 < 0.15) return;
+      pushUndo();
+      const next = [];
+      for (const tr of tracks) {
+        if (s1 <= tr.start || s0 >= tr.end) { next.push(tr); continue; }
+        if (s0 > tr.start + 0.05) next.push({ id: trackSeq++, start: tr.start, end: +s0.toFixed(2), deleted: tr.deleted });
+        const cutTr = { id: trackSeq++, start: +Math.max(tr.start, s0).toFixed(2), end: +Math.min(tr.end, s1).toFixed(2), deleted: true };
+        next.push(cutTr); selectedTrackId = cutTr.id;
+        if (s1 < tr.end - 0.05) next.push({ id: trackSeq++, start: +s1.toFixed(2), end: tr.end, deleted: tr.deleted });
+      }
+      tracks = next; syncJumpcutsFromTracks();
+    }
+    function splitAtPlayhead() {
+      const t = +document.getElementById('previewVideo').currentTime.toFixed(2);
+      const idx = tracks.findIndex((tr) => t > tr.start + 0.15 && t < tr.end - 0.15);
+      if (idx === -1) return;
+      pushUndo();
+      const tr = tracks[idx];
+      const left = { id: tr.id, start: tr.start, end: t, deleted: tr.deleted };
+      const right = { id: trackSeq++, start: t, end: tr.end, deleted: tr.deleted };
+      tracks.splice(idx, 1, left, right); selectedTrackId = right.id; syncJumpcutsFromTracks();
+    }
+    function cutSelectedTrack() { const tr = tracks.find((x) => x.id === selectedTrackId); if (!tr) return; pushUndo(); tr.deleted = true; syncJumpcutsFromTracks(); }
+    function deleteOrRestoreSelected() { const tr = tracks.find((x) => x.id === selectedTrackId); if (!tr) return; pushUndo(); tr.deleted = !tr.deleted; syncJumpcutsFromTracks(); }
+    function clearJumpcuts() { const s = +document.getElementById('trimStartInput').value || 0; const d = +durInput.value || 58; resetTracks(s, d); }
+
+    async function refreshTimelineData() {
+      if (!currentVideoFile) return;
+      const start = Math.max(0, Number(document.getElementById('trimStartInput').value || 0));
+      const dur = Math.max(5, Number(durInput.value || 58));
+      document.getElementById('wfStartLbl').textContent = fmtTime(start);
+      document.getElementById('wfEndLbl').textContent = fmtTime(start + dur);
+      if (!tracks.length || Math.abs(wfData.start - start) > 0.5 || Math.abs(wfData.duration - dur) > 0.5) resetTracks(start, dur);
+
+      try {
+        const ab = await ensureDecodedAudio();
+        const ch = ab.getChannelData(0);
+        const sr = ab.sampleRate;
+        const bins = 220;
+        const s0 = Math.floor(start * sr);
+        const totalSamp = Math.floor(dur * sr);
+        const step = Math.max(1, Math.floor(totalSamp / bins));
+        const raw = [];
+        let mx = 0.001;
+        for (let i = 0; i < bins; i++) {
+          let sum = 0, cnt = 0;
+          const b = s0 + i * step;
+          for (let j = 0; j < step && b + j < ch.length; j += Math.max(1, Math.floor(step / 25))) {
+            sum += ch[b + j] * ch[b + j]; cnt++;
+          }
+          const r = cnt ? Math.sqrt(sum / cnt) : 0;
+          raw.push(r); if (r > mx) mx = r;
+        }
+        wfData = { start, duration: dur, peaks: raw.map((v) => Math.max(0.03, v / mx)), frames: wfData.frames };
+        drawWaveform();
+      } catch {}
+    }
+
+    async function detectSilencesBrowser() {
+      if (!currentVideoFile) return alert('Önce video seçin!');
+      const btn = document.getElementById('detectSilenceBtn');
+      btn.disabled = true; btn.textContent = '⏳...';
+      try {
+        const ab = await ensureDecodedAudio();
+        const ch = ab.getChannelData(0);
+        const sr = ab.sampleRate;
+        const start = +document.getElementById('trimStartInput').value || 0;
+        const dur = +durInput.value || 58;
+        const win = Math.floor(sr * 0.1);
+        const n = Math.floor((dur * sr) / win);
+        let silentRunStart = null;
+        for (let i = 0; i < n; i++) {
+          let sum = 0; const b = Math.floor(start * sr) + i * win;
+          for (let j = 0; j < win && b + j < ch.length; j += 10) sum += ch[b + j] * ch[b + j];
+          const rms = Math.sqrt(sum / Math.max(1, win / 10));
+          const t = start + i * 0.1;
+          if (rms < 0.018) { if (silentRunStart === null) silentRunStart = t; }
+          else { if (silentRunStart !== null && t - silentRunStart >= 0.5) applyCutRange(silentRunStart + 0.06, t - 0.06); silentRunStart = null; }
+        }
+      } finally {
+        btn.disabled = false; btn.textContent = '🌬️ Nefesler';
+      }
+    }
+
+    function drawWaveform() {
+      const canvas = document.getElementById('waveformCanvas');
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth || 600, h = canvas.clientHeight || 132;
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const rulerH = 16, waveTop = rulerH + 4, waveH = h - waveTop;
+      const start = wfData.start || 0, dur = wfData.duration || 58;
+
+      ctx.fillStyle = '#09090d'; ctx.fillRect(0, 0, w, rulerH);
+      ctx.fillStyle = '#b8ab9a'; ctx.font = '10px Inter, sans-serif';
+      const stepSec = timelineZoom >= 4 ? 1 : (timelineZoom >= 2 ? 2 : 5);
+      for (let s = Math.ceil(start / stepSec) * stepSec; s <= start + dur; s += stepSec) {
+        const tx = ((s - start) / dur) * w;
+        ctx.strokeStyle = 'rgba(245,234,220,0.25)'; ctx.beginPath(); ctx.moveTo(tx, rulerH - 5); ctx.lineTo(tx, rulerH); ctx.stroke();
+        if (tx + 28 < w) ctx.fillText(fmtTime(s), tx + 3, 11);
+      }
+
+      const peaks = wfData.peaks || [], mid = waveTop + waveH / 2;
+      if (peaks.length) {
+        const bw = w / peaks.length;
+        for (let i = 0; i < peaks.length; i++) {
+          const p = peaks[i], bh = Math.max(3, p * (waveH - 10));
+          ctx.fillStyle = p < 0.14 ? 'rgba(245,234,220,0.22)' : (p > 0.55 ? '#ff6b1a' : '#f5eadc');
+          ctx.fillRect(i * bw + 0.5, mid - bh / 2, Math.max(1, bw - 1.2), bh);
+        }
+      }
+
+      for (const tr of tracks) {
+        const x0 = Math.max(0, Math.min(w, ((tr.start - start) / dur) * w));
+        const x1 = Math.max(0, Math.min(w, ((tr.end - start) / dur) * w));
+        if (tr.deleted) {
+          ctx.fillStyle = 'rgba(255,107,26,0.28)'; ctx.fillRect(x0, 0, x1 - x0, h);
+        }
+        if (x0 > 1) { ctx.strokeStyle = '#f5eadc'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0, h); ctx.stroke(); }
+        if (tr.id === selectedTrackId) { ctx.strokeStyle = tr.deleted ? '#ff6b1a' : '#7dd3fc'; ctx.lineWidth = 2; ctx.strokeRect(x0 + 1, 1, Math.max(2, x1 - x0 - 2), h - 2); }
+      }
+
+      if (wfDrag) {
+        const x0 = Math.min(wfDrag.x0, wfDrag.x1), x1 = Math.max(wfDrag.x0, wfDrag.x1);
+        ctx.fillStyle = 'rgba(125,211,252,0.28)'; ctx.fillRect(x0, 0, x1 - x0, h);
+      }
+
+      const rel = document.getElementById('previewVideo').currentTime - start;
+      if (rel >= 0 && rel <= dur) {
+        const px = (rel / dur) * w;
+        ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h); ctx.stroke();
+      }
+    }
+
+    (function initWaveCanvas() {
+      const canvas = document.getElementById('waveformCanvas');
+      const getSec = (cx) => {
+        const r = canvas.getBoundingClientRect();
+        const pct = Math.max(0, Math.min(1, (cx - r.left) / r.width));
+        return { x: pct * r.width, sec: (wfData.start || 0) + pct * (wfData.duration || 58) };
+      };
+      canvas.addEventListener('pointerdown', (e) => { const p = getSec(e.clientX); wfDrag = { x0: p.x, x1: p.x, s0: p.sec, s1: p.sec }; canvas.setPointerCapture(e.pointerId); drawWaveform(); });
+      canvas.addEventListener('pointermove', (e) => { const p = getSec(e.clientX); document.getElementById('wfHoverLbl').textContent = fmtTime(p.sec); if (wfDrag) { wfDrag.x1 = p.x; wfDrag.s1 = p.sec; drawWaveform(); } });
+      canvas.addEventListener('pointerup', () => {
+        if (!wfDrag) return;
+        const s0 = Math.min(wfDrag.s0, wfDrag.s1), s1 = Math.max(wfDrag.s0, wfDrag.s1), d = Math.abs(wfDrag.x1 - wfDrag.x0);
+        wfDrag = null;
+        if (d >= 8 && s1 - s0 >= 0.25) applyCutRange(s0, s1);
+        else { const hit = tracks.find((t) => s0 >= t.start && s0 <= t.end); if (hit) selectedTrackId = hit.id; document.getElementById('previewVideo').currentTime = s0; drawWaveform(); }
+      });
+      document.getElementById('timelineScroll').addEventListener('wheel', (e) => { if (e.ctrlKey || e.metaKey) { e.preventDefault(); setTimelineZoom(timelineZoom + (e.deltaY < 0 ? 0.5 : -0.5)); } }, { passive: false });
+    })();
+
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+      const k = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); undoTimeline(); }
+      else if (k === 's') { e.preventDefault(); splitAtPlayhead(); }
+      else if (k === 'x') { e.preventDefault(); cutSelectedTrack(); }
+      else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteOrRestoreSelected(); }
+      else if (e.code === 'Space') { e.preventDefault(); togglePreviewPlay(); }
+    });
+
+    function togglePreviewPlay() { const v = document.getElementById('previewVideo'); if (v.paused) v.play().catch(() => {}); else v.pause(); }
+    function markStartNow() { const t = +(document.getElementById('previewVideo').currentTime.toFixed(1)); selectedHypeStart = t; document.getElementById('trimStartInput').value = t; refreshTimelineData(); }
+    function markEndNow() { const s = +document.getElementById('trimStartInput').value || 0; durInput.value = Math.max(5, Math.round(document.getElementById('previewVideo').currentTime - s)); refreshTimelineData(); }
+
+    document.getElementById('previewVideo').addEventListener('timeupdate', function () {
+      const start = +document.getElementById('trimStartInput').value || 0, dur = +durInput.value || 58;
+      document.getElementById('nleClock').textContent = `${fmtTime(Math.max(0, this.currentTime - start))} / ${fmtTime(dur)}`;
+      drawWaveform();
+      if (document.getElementById('previewJumpcuts').checked) {
+        for (const jc of jumpcuts) {
+          if (this.currentTime >= jc.start && this.currentTime < jc.end - 0.05) { this.currentTime = jc.end; return; }
+        }
+      }
+      if (document.getElementById('loopHype').checked && this.currentTime >= start + dur) this.currentTime = start;
+    });
+
+    function uploadLogoBrowser(input) {
+      const f = input.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const opt1 = new Option(f.name, r.result);
+        const opt2 = new Option(f.name, r.result);
+        logoSelect.add(opt1); customLogoSelect.add(opt2);
+        customLogoSelect.value = r.result;
+        syncBrandPreview();
+      };
+      r.readAsDataURL(f);
+    }
+
+    function getBrandConfig() {
+      return {
+        text: brandInput.value, logoPath: logoSelect.value, color: brandColor.value, borderColor: borderColor.value,
+        bgColor: brandBgColor.value, dividerColor: dividerColor.value, fontSize: +brandSize.value || 44,
+        showBorder: brandShowBorder.checked, showBox: brandShowBox.checked, showDivider: showDivider.checked,
+        posX: +brandPosX.value, posY: +brandPosY.value, bgOpacity: +brandBgOpacity.value,
+        customLogo: { path: customLogoSelect.value, size: +clSize.value || 110, posX: +clPosX.value, posY: +clPosY.value, opacity: +clOpacity.value }
+      };
+    }
+
+    function applyBrandPreset(p) {
+      if (p === 'kick') { brandColor.value = '#ffffff'; borderColor.value = '#53fc18'; brandBgColor.value = '#090d16'; brandShowBorder.checked = true; brandShowBox.checked = true; }
+      if (p === 'clean') { brandColor.value = '#ffffff'; brandShowBorder.checked = false; brandShowBox.checked = false; showDivider.checked = false; }
+      if (p === 'gold') { brandColor.value = '#facc15'; borderColor.value = '#facc15'; brandBgColor.value = '#1c1917'; brandShowBorder.checked = true; brandShowBox.checked = true; }
+      syncBrandPreview();
+    }
+
+    function syncBrandPreview() {
+      const c = getBrandConfig();
+      pxLbl.textContent = c.posX + '%'; pyLbl.textContent = c.posY + '%'; opLbl.textContent = c.bgOpacity + '%';
+      clxLbl.textContent = c.customLogo.posX + '%'; clyLbl.textContent = c.customLogo.posY + '%'; cloLbl.textContent = c.customLogo.opacity + '%';
+      miniDivider.style.display = (c.showDivider && layoutMode !== 'fullscreen') ? 'block' : 'none';
+      miniDivider.style.background = c.dividerColor;
+      miniBrandText.textContent = c.text;
+      miniBrandBadge.style.color = c.color;
+      miniBrandBadge.style.background = c.showBox ? c.bgColor : 'transparent';
+      miniBrandBadge.style.border = c.showBorder ? `1.5px solid ${c.borderColor}` : 'none';
+      miniBrandBadge.style.left = c.posX + '%'; miniBrandBadge.style.top = c.posY + '%';
+      miniBrandBadge.style.transform = `translate(-${c.posX}%, -${c.posY}%)`;
+      if (c.logoPath) { miniLogoImg.src = c.logoPath; miniLogoImg.style.display = 'block'; } else miniLogoImg.style.display = 'none';
+      if (c.customLogo.path) {
+        miniCustomLogo.src = c.customLogo.path; miniCustomLogo.style.display = 'block';
+        miniCustomLogo.style.width = Math.max(12, Math.round(c.customLogo.size * 0.13)) + 'px';
+        miniCustomLogo.style.opacity = c.customLogo.opacity / 100;
+        miniCustomLogo.style.left = c.customLogo.posX + '%'; miniCustomLogo.style.top = c.customLogo.posY + '%';
+        miniCustomLogo.style.transform = `translate(-${c.customLogo.posX}%, -${c.customLogo.posY}%)`;
+      } else miniCustomLogo.style.display = 'none';
+    }
+
+    function loadPresets() {
+      const presets = JSON.parse(localStorage.getItem('phaxiron_web_presets') || '[]');
+      const wrap = document.getElementById('presetsList');
+      wrap.innerHTML = '';
+      presets.forEach((p) => {
+        const el = document.createElement('div');
+        el.className = 'preset-chip';
+        el.innerHTML = `<span onclick='applySavedPreset(${JSON.stringify(p.config).replace(/'/g, "&apos;")})'>📌 <b>${p.name}</b></span> <span style="color:#ff6b1a;font-weight:700;" onclick="deletePreset('${p.id}')">×</span>`;
+        wrap.appendChild(el);
+      });
+    }
+    function saveCurrentPreset() {
+      const name = presetNameInput.value.trim(); if (!name) return alert('İsim yazın!');
+      const presets = JSON.parse(localStorage.getItem('phaxiron_web_presets') || '[]').filter((p) => p.name !== name);
+      presets.unshift({ id: 'p_' + Date.now(), name, config: { layoutMode, cam: { x: +cx.value, y: +cy.value, w: +cw.value, h: +ch.value }, game: { x: +gx.value, y: +gy.value, w: +gw.value, h: +gh.value }, brandConfig: getBrandConfig(), duration: +durInput.value } });
+      localStorage.setItem('phaxiron_web_presets', JSON.stringify(presets));
+      presetNameInput.value = ''; loadPresets();
+    }
+    function deletePreset(id) {
+      const presets = JSON.parse(localStorage.getItem('phaxiron_web_presets') || '[]').filter((p) => p.id !== id);
+      localStorage.setItem('phaxiron_web_presets', JSON.stringify(presets)); loadPresets();
+    }
+    function applySavedPreset(cfg) {
+      if (cfg.layoutMode) setLayoutMode(cfg.layoutMode);
+      if (cfg.cam) { cx.value = cfg.cam.x; cy.value = cfg.cam.y; cw.value = cfg.cam.w; ch.value = cfg.cam.h; }
+      if (cfg.game) { gx.value = cfg.game.x; gy.value = cfg.game.y; gw.value = cfg.game.w; gh.value = cfg.game.h; }
+      if (cfg.duration) durInput.value = cfg.duration;
+      if (cfg.brandConfig) {
+        const b = cfg.brandConfig;
+        if (b.text !== undefined) brandInput.value = b.text;
+        if (b.color) brandColor.value = b.color;
+        if (b.borderColor) borderColor.value = b.borderColor;
+        if (b.bgColor) brandBgColor.value = b.bgColor;
+        if (b.showBorder !== undefined) brandShowBorder.checked = b.showBorder;
+        if (b.showBox !== undefined) brandShowBox.checked = b.showBox;
+        if (b.showDivider !== undefined) showDivider.checked = b.showDivider;
+      }
+      syncBoxes(); syncBrandPreview();
+    }
+
+    async function exportClipBrowser() {
+      if (!currentVideoUrl) return alert('Önce bir video seçin!');
+      const btn = document.getElementById('autoClipBtn');
+      const wrap = document.getElementById('progressWrap');
+      btn.disabled = true; wrap.style.display = 'flex';
+      progressText.textContent = 'Tarayıcıda 9:16 klip kaydediliyor...'; progressPct.textContent = '1%'; progressFill.style.width = '1%';
+
+      const start = +document.getElementById('trimStartInput').value || 0;
+      const dur = +durInput.value || 58;
+      const cfg = getBrandConfig();
+
+      const hiddenVid = document.createElement('video');
+      hiddenVid.src = currentVideoUrl;
+      hiddenVid.muted = false;
+      await new Promise((r) => (hiddenVid.onloadedmetadata = r));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 540; canvas.height = 960;
+      const ctx = canvas.getContext('2d');
+
+      const loadImg = (src) => !src ? Promise.resolve(null) : new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+      const [bLogo, cLogo] = await Promise.all([loadImg(cfg.logoPath), loadImg(cfg.customLogo.path)]);
+
+      const stream = canvas.captureStream(30);
+      try {
+        const vs = hiddenVid.captureStream ? hiddenVid.captureStream() : hiddenVid.mozCaptureStream();
+        vs.getAudioTracks().forEach((t) => stream.addTrack(t));
+      } catch {}
+
+      const rec = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm' });
+      const chunks = [];
+      rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+
+      hiddenVid.currentTime = start;
+      await new Promise((r) => (hiddenVid.onseeked = r));
+
+      rec.start();
+      await hiddenVid.play();
+
+      let stopped = false;
+      const drawLoop = () => {
+        if (stopped) return;
+        for (const jc of jumpcuts) {
+          if (hiddenVid.currentTime >= jc.start && hiddenVid.currentTime < jc.end - 0.05) {
+            hiddenVid.currentTime = jc.end;
+          }
+        }
+        const pct = Math.min(100, Math.round(((hiddenVid.currentTime - start) / dur) * 100));
+        progressPct.textContent = pct + '%'; progressFill.style.width = pct + '%';
+
+        const vw = hiddenVid.videoWidth || 1280, vh = hiddenVid.videoHeight || 720;
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 540, 960);
+
+        if (layoutMode === 'fullscreen') {
+          ctx.drawImage(hiddenVid, (+gx.value / 100) * vw, (+gy.value / 100) * vh, (+gw.value / 100) * vw, (+gh.value / 100) * vh, 0, 0, 540, 960);
+        } else {
+          ctx.drawImage(hiddenVid, (+cx.value / 100) * vw, (+cy.value / 100) * vh, (+cw.value / 100) * vw, (+ch.value / 100) * vh, 0, 0, 540, 360);
+          ctx.drawImage(hiddenVid, (+gx.value / 100) * vw, (+gy.value / 100) * vh, (+gw.value / 100) * vw, (+gh.value / 100) * vh, 0, 360, 540, 600);
+          if (cfg.showDivider) { ctx.fillStyle = cfg.dividerColor; ctx.fillRect(0, 358, 540, 4); }
+        }
+
+        if (cfg.text || bLogo) {
+          ctx.font = `800 ${Math.round(cfg.fontSize * 0.5)}px Inter, sans-serif`;
+          const tw = cfg.text ? ctx.measureText(cfg.text).width : 0;
+          const bw = (bLogo ? 26 : 0) + tw + 24, bh = 36;
+          const bx = (540 - bw) * (cfg.posX / 100), by = (960 - bh) * (cfg.posY / 100);
+          if (cfg.showBox) { ctx.fillStyle = cfg.bgColor; ctx.fillRect(bx, by, bw, bh); }
+          if (cfg.showBorder) { ctx.strokeStyle = cfg.borderColor; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh); }
+          let tx = bx + 10;
+          if (bLogo) { ctx.drawImage(bLogo, tx, by + 6, 22, 22); tx += 28; }
+          if (cfg.text) { ctx.fillStyle = cfg.color; ctx.fillText(cfg.text, tx, by + 24); }
+        }
+        if (cLogo) {
+          const ls = Math.round(cLogo.width ? cfg.customLogo.size * 0.5 : 55);
+          ctx.globalAlpha = cfg.customLogo.opacity / 100;
+          ctx.drawImage(cLogo, (540 - ls) * (cfg.customLogo.posX / 100), (960 - ls) * (cfg.customLogo.posY / 100), ls, ls);
+          ctx.globalAlpha = 1;
+        }
+
+        if (hiddenVid.currentTime >= start + dur || hiddenVid.ended) {
+          stopped = true; hiddenVid.pause(); rec.stop();
+        } else {
+          requestAnimationFrame(drawLoop);
+        }
+      };
+      requestAnimationFrame(drawLoop);
+
+      rec.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const name = `phaxiron_clip_${Date.now()}.webm`;
+        outputPlayer.style.display = 'block'; outputPlayer.src = url;
+        outputsList.innerHTML = `<div class="hype-item"><span>🎬 ${name}</span><a class="btn btn-green" style="padding:4px 9px;font-size:11px;text-decoration:none;" href="${url}" download="${name}">📥 İndir</a></div>` + outputsList.innerHTML;
+        progressText.textContent = 'Hazır!'; btn.disabled = false;
+      };
+    }
+
+    async function sendAiPrompt(e) {
+      e.preventDefault();
+      const msg = aiInput.value.trim(); if (!msg) return;
+      aiInput.value = '';
+      aiLog.innerHTML += `<div class="ai-msg"><b>Sen:</b> ${msg}</div>`;
+      const low = msg.toLowerCase();
+      let reply = 'Komut yerel olarak uygulandı!';
+      if (low.includes('tam ekran')) setLayoutMode('fullscreen');
+      if (low.includes('2 bölüm') || low.includes('iki bölüm')) setLayoutMode('split');
+      if (low.includes('çizgiyi kaldır')) showDivider.checked = false;
+      if (low.includes('çerçeve') && low.includes('kaldır')) brandShowBorder.checked = false;
+      if (low.includes('kick')) logoSelect.value = './assets/kick_k_logo.png';
+      const m = msg.match(/\/[A-Za-z0-9_]+/);
+      if (m) brandInput.value = m[0];
+      syncBrandPreview();
+      aiLog.innerHTML += `<div class="ai-msg" style="border-color:#7dd3fc55;"><b>🤖 Asistan:</b> ${reply}</div>`;
+      aiLog.scrollTop = aiLog.scrollHeight;
+    }
+
+    syncBoxes(); syncBrandPreview(); loadPresets();
+  </script>
+</body>
+</html>
