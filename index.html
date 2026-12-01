@@ -195,6 +195,11 @@
     <div style="display:flex;flex-direction:column;gap:14px;">
       <section class="card">
         <h2>1. 📥 Add Your VOD</h2>
+        <div class="row">
+          <input id="vodUrlInput" type="text" style="flex:1;" placeholder="Kick / YouTube VOD veya .mp4 linki yapıştır..." />
+          <button class="btn btn-dark" id="dlVodBtn" onclick="loadVodFromUrl()">⬇️ Linkten Yükle</button>
+        </div>
+        <div id="dlStatusMsg" style="font-size:11.5px;color:#ff6b1a;display:none;"></div>
         <div class="dropzone" onclick="document.getElementById('localVideoInput').click()" ondragover="event.preventDefault()" ondrop="handleVideoDrop(event)">
           <div style="font-weight:700;font-size:13px;color:#f5eadc;">🎬 Yayın Kaydını Buraya Bırak veya Seç</div>
           <div style="font-size:11px;color:#b8ab9a;margin-top:3px;" id="selectedFileName">MP4, WebM, MOV — Tamamen tarayıcında işlenir</div>
@@ -452,6 +457,91 @@
       e.preventDefault();
       const f = e.dataTransfer?.files?.[0];
       if (f) handleVideoSelect(f);
+    }
+
+    async function loadVodFromUrl() {
+      const url = document.getElementById('vodUrlInput').value.trim();
+      const statusEl = document.getElementById('dlStatusMsg');
+      const btn = document.getElementById('dlVodBtn');
+      if (!url || !/^https?:\/\//i.test(url)) return alert('Lütfen geçerli bir video veya Kick/YouTube linki yapıştırın!');
+
+      statusEl.style.display = 'block';
+      statusEl.style.color = '#7dd3fc';
+      btn.disabled = true;
+
+      // 1. Direct MP4 / WebM / MOV URL
+      if (/\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(url)) {
+        statusEl.textContent = '⏳ Video linki yükleniyor...';
+        try {
+          const resp = await fetch(url);
+          if (resp.ok) {
+            const blob = await resp.blob();
+            const file = new File([blob], 'remote_vod.mp4', { type: blob.type || 'video/mp4' });
+            await handleVideoSelect(file);
+            statusEl.style.color = '#4ade80';
+            statusEl.textContent = '✅ Video linkten yüklendi!';
+            btn.disabled = false;
+            return;
+          }
+        } catch {}
+        // Fallback: load directly into <video> tag if CORS blocks fetch
+        currentVideoFile = null;
+        currentVideoUrl = url;
+        const vidEl = document.getElementById('previewVideo');
+        vidEl.src = url;
+        vidEl.onloadedmetadata = () => {
+          selectedHypeStart = 0;
+          document.getElementById('trimStartInput').value = 0;
+          if (vidEl.duration && vidEl.duration < 58) durInput.value = Math.max(5, Math.floor(vidEl.duration));
+          refreshTimelineData();
+        };
+        document.getElementById('selectedFileName').textContent = '🌐 Linkten video yüklendi';
+        statusEl.style.color = '#ff6b1a';
+        statusEl.textContent = '✅ Video oynatıcıya yüklendi (CORS kısıtı varsa tarayıcıda kesim/ses analizi için dosyayı indirip seçmeniz önerilir).';
+        btn.disabled = false;
+        return;
+      }
+
+      // 2. Kick / YouTube / Twitch VOD link -> try local Phaxiron Desktop Engine if running on localhost:3344
+      statusEl.textContent = '⏳ Kick/YouTube linki yerel Phaxiron sunucusu (localhost:3344) üzerinden kontrol ediliyor...';
+      try {
+        const res = await fetch('http://localhost:3344/api/download-vod', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url }),
+        });
+        const { jobId, error } = await res.json();
+        if (error) throw new Error(error);
+        const timer = setInterval(async () => {
+          try {
+            const jr = await fetch(`http://localhost:3344/api/job/${jobId}`);
+            const job = await jr.json();
+            statusEl.textContent = `⏳ ${job.message || 'İndiriliyor...'} (${job.percent || 0}%)`;
+            if (job.status === 'done' && job.videoPath) {
+              clearInterval(timer);
+              btn.disabled = false;
+              const streamUrl = `http://localhost:3344/api/stream-video?video=${encodeURIComponent(job.videoPath)}`;
+              const vResp = await fetch(streamUrl);
+              const blob = await vResp.blob();
+              await handleVideoSelect(new File([blob], 'downloaded_vod.mp4', { type: 'video/mp4' }));
+              statusEl.style.color = '#4ade80';
+              statusEl.textContent = '✅ VOD indirildi ve stüdyoya yüklendi!';
+            } else if (job.status === 'error') {
+              clearInterval(timer);
+              btn.disabled = false;
+              statusEl.style.color = '#f87171';
+              statusEl.textContent = '❌ ' + job.error;
+            }
+          } catch {
+            clearInterval(timer);
+            btn.disabled = false;
+          }
+        }, 1200);
+      } catch {
+        btn.disabled = false;
+        statusEl.style.color = '#ff6b1a';
+        statusEl.innerHTML = '⚠️ GitHub Pages (statik web) üzerinde Kick/YouTube linkini doğrudan indirebilmek için tarayıcı koruması nedeniyle yerel <b>Phaxiron-Editor</b> sunucusu (<code>localhost:3344</code>) açık olmalı veya doğrudan <b>.mp4</b> linki / dosya seçimi kullanılmalıdır.';
+      }
     }
 
     async function handleVideoSelect(file) {
