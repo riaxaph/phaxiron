@@ -196,8 +196,9 @@
       <section class="card">
         <h2>1. 📥 Add Your VOD</h2>
         <div class="row">
-          <input id="vodUrlInput" type="text" style="flex:1;" placeholder="YouTube, .mp4 veya Kick master.m3u8 linki yapıştır..." />
+          <input id="vodUrlInput" type="text" style="flex:1;" placeholder="YouTube, .mp4 veya Canlı Kick linki yapıştır..." />
           <button class="btn btn-dark" id="dlVodBtn" onclick="loadVodFromUrl()">⬇️ Linkten Yükle</button>
+          <a class="btn btn-dark" href="https://kick-video.download/" target="_blank" rel="noopener noreferrer">🌐 Kick İndirici</a>
         </div>
         <div id="dlStatusMsg" style="font-size:11.5px;color:#ff6b1a;display:none;"></div>
         <div class="dropzone" onclick="document.getElementById('localVideoInput').click()" ondragover="event.preventDefault()" ondrop="handleVideoDrop(event)">
@@ -207,6 +208,19 @@
         </div>
         <div class="row">
           <button class="btn btn-purple" style="flex:1;" id="analyzeBtn" onclick="analyzeHypeBrowser()">🔥 Hype Anlarını Bul (Web Audio)</button>
+        </div>
+        <div style="background:#09090d;border:1px solid rgba(245,234,220,0.1);border-radius:10px;padding:9px 11px;display:flex;flex-direction:column;gap:7px;">
+          <div class="row" style="justify-content:space-between;">
+            <span style="font-size:11.5px;font-weight:700;color:#f5eadc;">📡 Kick Otomatik Yayın &amp; Son VOD'lar</span>
+            <span id="kickLiveBadge" style="font-size:10.5px;color:#b8ab9a;">Yerel Motor (3344)</span>
+          </div>
+          <div class="row">
+            <input id="kickChannelInput" type="text" style="flex:1;padding:6px 9px;" placeholder="Kick kanal adı (örn: riaxaph)..." value="riaxaph" />
+            <button class="btn btn-red" id="kickWatchBtn" style="padding:6px 10px;font-size:11.5px;" onclick="toggleKickWatchWeb()">📡 Takibi Başlat</button>
+            <button class="btn btn-dark" style="padding:6px 10px;font-size:11.5px;" onclick="fetchKickVodsWeb()">📺 Son VOD'lar</button>
+          </div>
+          <div id="kickWatchStatus" style="font-size:11px;color:#7dd3fc;display:none;"></div>
+          <div id="kickVodsList" style="display:none;flex-direction:column;gap:5px;max-height:140px;overflow-y:auto;"></div>
         </div>
         <div id="hypeList" style="display:flex;flex-direction:column;gap:7px;"></div>
       </section>
@@ -1130,6 +1144,97 @@
       syncBrandPreview();
       aiLog.innerHTML += `<div class="ai-msg" style="border-color:#7dd3fc55;"><b>🤖 Asistan:</b> ${reply}</div>`;
       aiLog.scrollTop = aiLog.scrollHeight;
+    }
+
+    let kickWatchingWeb = false;
+    let kickPollWeb = null;
+
+    function openVodInDownloaderWeb(vodUrl, title) {
+      document.getElementById('vodUrlInput').value = vodUrl;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(vodUrl).catch(() => {});
+      }
+      const statusEl = document.getElementById('dlStatusMsg');
+      statusEl.style.display = 'block';
+      statusEl.style.color = '#7dd3fc';
+      statusEl.textContent = `📋 "${title}" Kick linki panoya kopyalandı! Açılan indiricide Ctrl+V ile yapıştırıp indirdikten sonra yukarıdan dosyayı seçebilirsin.`;
+      window.open(`https://kick-video.download/?url=${encodeURIComponent(vodUrl)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    async function fetchKickVodsWeb() {
+      const ch = document.getElementById('kickChannelInput').value.trim();
+      if (!ch) return alert('Kick kanal adı yazın!');
+      const list = document.getElementById('kickVodsList');
+      list.style.display = 'flex';
+      list.innerHTML = '<span style="font-size:11px;color:#7dd3fc;">⏳ Yerel Phaxiron motoru (localhost:3344) üzerinden çekiliyor...</span>';
+      try {
+        const res = await fetch(`http://localhost:3344/api/kick/channel-vods?channel=${encodeURIComponent(ch)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Hata');
+        list.innerHTML = '';
+        if (data.isLive && data.playbackUrl) {
+          const liveDiv = document.createElement('div');
+          liveDiv.className = 'hype-item';
+          liveDiv.innerHTML = `<span style="font-size:11px;color:#4ade80;">🔴 CANLI YAYIN (.m3u8)</span><button class="btn btn-green" style="padding:3px 8px;font-size:10.5px;" onclick="document.getElementById('vodUrlInput').value='${data.playbackUrl}'; loadVodFromUrl();">⬇️ Çek</button>`;
+          list.appendChild(liveDiv);
+        }
+        (data.vods || []).forEach((v) => {
+          const d = document.createElement('div');
+          d.className = 'hype-item';
+          const mins = Math.round((v.durationSec || 0) / 60);
+          const vodPageUrl = v.uuid ? `https://kick.com/${encodeURIComponent(data.channel)}/videos/${encodeURIComponent(v.uuid)}` : `https://kick.com/${encodeURIComponent(data.channel)}/videos`;
+          d.innerHTML = `<div style="font-size:11px;flex:1;padding-right:6px;"><b>${v.title}</b> <span style="color:#b8ab9a;">(${mins} dk)</span></div>` +
+            `<div class="row" style="gap:4px;"><button class="btn btn-dark" style="padding:3px 7px;font-size:10.5px;" onclick="openVodInDownloaderWeb('${vodPageUrl}', ${JSON.stringify(v.title).replace(/"/g, '&quot;')})">🌐 İndirici</button><a class="btn btn-dark" style="padding:3px 7px;font-size:10.5px;text-decoration:none;" href="${vodPageUrl}" target="_blank" rel="noopener noreferrer">📺 Kick</a></div>`;
+          list.appendChild(d);
+        });
+        if (!list.children.length) list.innerHTML = '<span style="font-size:11px;color:#b8ab9a;">Yayın geçmişi bulunamadı.</span>';
+      } catch {
+        list.innerHTML = '<span style="font-size:11px;color:#ff6b1a;">⚠️ Son VOD listesi için bilgisayarında Phaxiron-Editor (localhost:3344) açık olmalı; veya doğrudan 🌐 Kick İndirici + dosya seçimi kullanabilirsin.</span>';
+      }
+    }
+
+    async function toggleKickWatchWeb() {
+      const btn = document.getElementById('kickWatchBtn');
+      const statusEl = document.getElementById('kickWatchStatus');
+      const badge = document.getElementById('kickLiveBadge');
+      try {
+        if (kickWatchingWeb) {
+          await fetch('http://localhost:3344/api/kick/watch/stop', { method: 'POST' });
+          kickWatchingWeb = false;
+          if (kickPollWeb) clearInterval(kickPollWeb);
+          btn.textContent = '📡 Takibi Başlat';
+          badge.textContent = 'Kapalı';
+          badge.style.color = '#b8ab9a';
+          return;
+        }
+        const channel = document.getElementById('kickChannelInput').value.trim();
+        if (!channel) return alert('Kick kanal adı girin!');
+        const res = await fetch('http://localhost:3344/api/kick/watch/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ channel, autoConfig: { layoutMode, duration: Number(durInput.value || 58), brandConfig: getBrandConfig() } }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Takip başlatılamadı');
+        kickWatchingWeb = true;
+        btn.textContent = '⏹️ Takibi Durdur';
+        statusEl.style.display = 'block';
+        statusEl.textContent = data.status;
+        badge.textContent = data.isLive ? '🔴 CANLI' : '🟡 İzleniyor';
+        badge.style.color = data.isLive ? '#4ade80' : '#ff6b1a';
+        kickPollWeb = setInterval(async () => {
+          try {
+            const sr = await fetch('http://localhost:3344/api/kick/watch/status');
+            const st = await sr.json();
+            badge.textContent = st.isLive ? `🔴 CANLI • Chat: ${st.totalChatMsgs}` : '🟡 İzleniyor';
+            statusEl.textContent = `${st.autoStatus} (Chat Hype: ${(st.chatSpikes || []).length})`;
+          } catch {}
+        }, 4000);
+      } catch {
+        statusEl.style.display = 'block';
+        statusEl.style.color = '#ff6b1a';
+        statusEl.textContent = '⚠️ Canlı yayın kaydı için yerel Phaxiron-Editor sunucusu (localhost:3344) açık olmalıdır.';
+      }
     }
 
     syncBoxes(); syncBrandPreview(); loadPresets();
