@@ -196,7 +196,7 @@
       <section class="card">
         <h2>1. 📥 Add Your VOD</h2>
         <div class="row">
-          <input id="vodUrlInput" type="text" style="flex:1;" placeholder="Kick / YouTube VOD veya .mp4 linki yapıştır..." />
+          <input id="vodUrlInput" type="text" style="flex:1;" placeholder="YouTube, .mp4 veya Kick master.m3u8 linki yapıştır..." />
           <button class="btn btn-dark" id="dlVodBtn" onclick="loadVodFromUrl()">⬇️ Linkten Yükle</button>
         </div>
         <div id="dlStatusMsg" style="font-size:11.5px;color:#ff6b1a;display:none;"></div>
@@ -567,6 +567,9 @@
     async function ensureDecodedAudio() {
       if (decodedAudioBuffer) return decodedAudioBuffer;
       if (!currentVideoFile) return null;
+      if (currentVideoFile.size > 250 * 1024 * 1024) {
+        throw new Error('250 MB üzeri büyük kayıtlarda tarayıcı belleği dolmaması için otomatik ses taraması atlanır; videoyu oynatıp S/X/Del ile doğrudan kesebilirsiniz.');
+      }
       const buf = await currentVideoFile.arrayBuffer();
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
       decodedAudioBuffer = await ctx.decodeAudioData(buf);
